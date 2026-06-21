@@ -1,0 +1,18 @@
+{
+  "name": "coordimate",
+  "version": "1.0.0",
+  "description": "CoordiMate - 대학생 조별과제 협업 지원 서비스",
+  "main": "index.html",
+  "scripts": {
+    "dev": "ruby -run -e httpd . -p 3000",
+    "dev:node": "npx http-server ./ -p 3000 -o"
+  },
+  "keywords": [
+    "collaboration",
+    "kanban",
+    "calendar",
+    "meeting"
+  ],
+  "author": "",
+  "license": "ISC"
+}

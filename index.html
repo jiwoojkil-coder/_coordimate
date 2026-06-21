@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoordiMate - 대학생 조별과제 협업 지원 서비스</title>
+    <meta name="description" content="대학생들의 성공적인 조별과제를 위한 역할 분배, 업무 관리, 일정 관리, 회의록 작성 및 AI 요약 협업 플랫폼">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- App Container -->
+    <div id="app-container" class="app-hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i data-lucide="layers" class="brand-icon"></i>
+                <h1>CoordiMate</h1>
+            </div>
+            
+            <!-- Active Team Display -->
+            <div class="active-team-card">
+                <span class="team-label">현재 참여 중인 팀</span>
+                <div class="team-selector-wrapper">
+                    <select id="sidebar-team-select" class="team-select">
+                        <option value="">팀을 선택하세요</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" id="nav-dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>대시보드</span>
+                </a>
+                <a href="#teams" class="nav-item" id="nav-teams">
+                    <i data-lucide="users"></i>
+                    <span>팀 관리</span>
+                </a>
+                <a href="#roles" class="nav-item" id="nav-roles">
+                    <i data-lucide="user-cog"></i>
+                    <span>역할 분배</span>
+                </a>
+                <a href="#tasks" class="nav-item" id="nav-tasks">
+                    <i data-lucide="check-square"></i>
+                    <span>업무 관리</span>
+                </a>
+                <a href="#calendar" class="nav-item" id="nav-calendar">
+                    <i data-lucide="calendar"></i>
+                    <span>일정 관리</span>
+                </a>
+                <a href="#meetings" class="nav-item" id="nav-meetings">
+                    <i data-lucide="file-text"></i>
+                    <span>회의록 & AI 요약</span>
+                </a>
+            </nav>
+
+            <!-- User Info & Logout -->
+            <div class="sidebar-user">
+                <div class="user-avatar" id="user-avatar-initials">U</div>
+                <div class="user-details">
+                    <span class="user-name" id="sidebar-user-name">사용자</span>
+                    <span class="user-dept" id="sidebar-user-dept">학과 학번</span>
+                </div>
+                <button id="btn-logout" class="btn-icon-only" title="로그아웃">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-search">
+                    <h2 id="view-title">대시보드</h2>
+                </div>
+                <div class="header-actions">
+                    <!-- Notifications -->
+                    <div class="notification-bell" id="notification-trigger">
+                        <i data-lucide="bell"></i>
+                        <span class="bell-badge" id="notification-badge" style="display: none;">0</span>
+                        <div class="notification-dropdown" id="notification-dropdown">
+                            <div class="notif-header">
+                                <h3>일정 알림</h3>
+                                <button id="btn-clear-notif" class="btn-text">모두 지우기</button>
+                            </div>
+                            <div class="notif-list" id="notification-list">
+                                <div class="notif-empty">알림이 없습니다.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- View Dynamic Container -->
+            <main class="content-view" id="app-view">
+                <!-- Content injected dynamically via modules -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Auth Container (overlay/fullscreen when logged out) -->
+    <div id="auth-container" class="auth-wrapper">
+        <div class="auth-card glass-panel">
+            <div class="auth-header">
+                <i data-lucide="layers" class="auth-logo"></i>
+                <h2>CoordiMate</h2>
+                <p>대학생 조별과제 협업 지원 서비스</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="form-login" class="auth-form">
+                <div class="form-group">
+                    <label for="login-student-id">학번</label>
+                    <input type="text" id="login-student-id" required placeholder="학번을 입력하세요 (예: 202112345)">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">비밀번호</label>
+                    <input type="password" id="login-password" required placeholder="비밀번호를 입력하세요">
+                </div>
+                <div id="login-error" class="form-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">로그인</button>
+                <div class="auth-footer">
+                    <span>계정이 없으신가요?</span>
+                    <button type="button" id="btn-show-signup" class="btn-link">회원가입</button>
+                </div>
+            </form>
+
+            <!-- Signup Form (Hidden initially) -->
+            <form id="form-signup" class="auth-form auth-hidden">
+                <div class="form-group">
+                    <label for="signup-name">이름</label>
+                    <input type="text" id="signup-name" required placeholder="이름을 입력하세요">
+                </div>
+                <div class="form-group">
+                    <label for="signup-student-id">학번</label>
+                    <input type="text" id="signup-student-id" required placeholder="학번을 입력하세요">
+                </div>
+                <div class="form-group">
+                    <label for="signup-dept">학과</label>
+                    <input type="text" id="signup-dept" required placeholder="학과를 입력하세요 (예: 컴퓨터공학과)">
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">비밀번호</label>
+                    <input type="password" id="signup-password" required placeholder="비밀번호를 입력하세요">
+                </div>
+                <div id="signup-error" class="form-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">회원가입</button>
+                <div class="auth-footer">
+                    <span>이미 계정이 있으신가요?</span>
+                    <button type="button" id="btn-show-login" class="btn-link">로그인으로 돌아가기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modals (Global dialog layer for adding items) -->
+    <div id="modal-overlay" class="modal-overlay modal-hidden">
+        <!-- Add Team Modal -->
+        <div id="modal-create-team" class="modal-card glass-panel modal-hidden">
+            <div class="modal-header">
+                <h3>새 팀 생성</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-create-team">
+                <div class="form-group">
+                    <label for="team-name">팀명</label>
+                    <input type="text" id="team-name" required placeholder="팀 이름을 입력하세요 (예: 웹프로그래밍 A조)">
+                </div>
+                <div class="form-group">
+                    <label for="team-subject">과목명</label>
+                    <input type="text" id="team-subject" required placeholder="과목명을 입력하세요 (예: 웹프로그래밍)">
+                </div>
+                <div class="form-group">
+                    <label for="team-desc">팀 설명</label>
+                    <textarea id="team-desc" rows="3" placeholder="팀에 대한 간단한 설명을 작성하세요"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">팀 생성</button>
+            </form>
+        </div>
+
+        <!-- Join Team Modal -->
+        <div id="modal-join-team" class="modal-card glass-panel modal-hidden">
+            <div class="modal-header">
+                <h3>팀 참여</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-join-team">
+                <div class="form-group">
+                    <label for="invite-code">초대 코드</label>
+                    <input type="text" id="invite-code" required placeholder="초대 코드를 입력하세요 (예: CM-8F2B)">
+                </div>
+                <div id="join-team-error" class="form-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">참여하기</button>
+            </form>
+        </div>
+
+        <!-- Add Task Modal -->
+        <div id="modal-create-task" class="modal-card glass-panel modal-hidden">
+            <div class="modal-header">
+                <h3>새 업무 등록</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-create-task">
+                <div class="form-group">
+                    <label for="task-title">업무명</label>
+                    <input type="text" id="task-title" required placeholder="업무명을 입력하세요">
+                </div>
+                <div class="form-group">
+                    <label for="task-desc">업무 설명</label>
+                    <textarea id="task-desc" rows="3" placeholder="업무 내용을 상세히 적어주세요"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="task-assignee">담당자</label>
+                    <select id="task-assignee" required>
+                        <option value="">담당 팀원을 선택하세요</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="task-due">마감일</label>
+                    <input type="date" id="task-due" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">업무 추가</button>
+            </form>
+        </div>
+
+        <!-- Add Schedule Modal -->
+        <div id="modal-create-schedule" class="modal-card glass-panel modal-hidden">
+            <div class="modal-header">
+                <h3>새 일정 등록</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-create-schedule">
+                <div class="form-group">
+                    <label for="sched-title">일정명</label>
+                    <input type="text" id="sched-title" required placeholder="일정 이름을 입력하세요 (예: 중간 보고서 제출)">
+                </div>
+                <div class="form-group">
+                    <label for="sched-type">일정 분류</label>
+                    <select id="sched-type" required>
+                        <option value="assignment">과제 제출</option>
+                        <option value="presentation">발표</option>
+                        <option value="meeting">회의 일정</option>
+                        <option value="etc">기타</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sched-date">날짜</label>
+                    <input type="date" id="sched-date" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">일정 등록</button>
+            </form>
+        </div>
+
+        <!-- Add Meeting Modal -->
+        <div id="modal-create-meeting" class="modal-card glass-panel modal-hidden">
+            <div class="modal-header">
+                <h3 id="meeting-modal-title">회의록 작성</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-create-meeting">
+                <input type="hidden" id="meeting-edit-id">
+                <div class="form-group">
+                    <label for="meeting-title">회의명</label>
+                    <input type="text" id="meeting-title" required placeholder="예: 1차 브레인스토밍 회의">
+                </div>
+                <div class="form-group">
+                    <label for="meeting-date">회의 날짜</label>
+                    <input type="date" id="meeting-date" required>
+                </div>
+                <div class="form-group">
+                    <label>참석자 선택</label>
+                    <div id="meeting-attendees-checkboxes" class="checkbox-group glass-panel-inner">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="meeting-content">회의 내용</label>
+                    <textarea id="meeting-content" rows="6" required placeholder="회의 진행 상황, 논의 내용, 주요 쟁점 등을 상세히 적어주세요."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btn-save-meeting">회의록 저장</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Script Logic -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
